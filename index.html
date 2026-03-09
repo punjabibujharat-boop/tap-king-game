@@ -1,0 +1,227 @@
+<!DOCTYPE html><html>
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tap King</title><style>
+body{
+font-family:Arial;
+text-align:center;
+background:#0d0d0d;
+color:white;
+margin:0;
+padding:0;
+}
+
+h1{color:#00ffcc}
+
+#startScreen{
+padding-top:60px;
+}
+
+#game{
+display:none;
+height:100vh;
+}
+
+#gameover{
+display:none;
+}
+
+#leaderboard{
+margin:20px;
+padding:10px;
+background:#1a1a1a;
+border-radius:10px;
+}
+
+button{
+padding:12px 20px;
+font-size:18px;
+border:none;
+border-radius:8px;
+background:#00ccff;
+color:black;
+margin-top:10px;
+}
+
+.tapbtn{
+position:absolute;
+font-size:26px;
+padding:30px;
+background:#00ff66;
+border-radius:12px;
+}
+
+#wheel{
+display:none;
+margin-top:20px;
+}
+
+</style></head><body><h1>👑 TAP KING</h1><div id="startScreen"><h2>🏆 Top Players</h2>
+<div id="leaderboard">Loading...</div><button onclick="startGame()">START GAME</button>
+
+</div><div id="game"><h3 id="player"></h3><h2>⏱ Time: <span id="time">30</span></h2>
+<h2>Score: <span id="score">0</span></h2>
+<h2>Coins: <span id="coins">0</span></h2><button class="tapbtn" onclick="tap()">TAP</button>
+
+</div><div id="gameover"><h1>Game Over</h1><h2 id="final"></h2><button onclick="spinWheel()">🎡 Spin Wheel</button>
+<br>
+<button onclick="watchAd()">📺 Watch Ad (+20 coins)</button>
+<br>
+<button onclick="location.reload()">Play Again</button>
+
+<div id="wheel"></div></div><audio id="tapSound">
+<source src="https://www.soundjay.com/button/sounds/button-16.mp3">
+</audio><script>
+
+const db="https://tapkinggame-default-rtdb.asia-southeast1.firebasedatabase.app"
+
+let score=0
+let coins=0
+let time=30
+let player=""
+
+if(localStorage.getItem("tapking_name")){
+player=localStorage.getItem("tapking_name")
+}else{
+player=prompt("Enter Player Name")
+localStorage.setItem("tapking_name",player)
+}
+
+document.getElementById("player").innerText="Player: "+player
+
+loadLeaderboard()
+
+function startGame(){
+
+document.getElementById("startScreen").style.display="none"
+document.getElementById("game").style.display="block"
+
+timer()
+
+}
+
+function tap(){
+
+score++
+
+document.getElementById("score").innerText=score
+
+document.getElementById("tapSound").play()
+
+moveButton()
+
+}
+
+function moveButton(){
+
+let btn=document.querySelector(".tapbtn")
+
+let x=Math.random()*300
+let y=Math.random()*500
+
+btn.style.left=x+"px"
+btn.style.top=y+"px"
+
+}
+
+function timer(){
+
+let t=setInterval(function(){
+
+time--
+
+document.getElementById("time").innerText=time
+
+if(time==0){
+
+clearInterval(t)
+
+endGame()
+
+}
+
+},1000)
+
+}
+
+function endGame(){
+
+coins+=20
+
+document.getElementById("game").style.display="none"
+document.getElementById("gameover").style.display="block"
+
+document.getElementById("final").innerText=
+"Score: "+score+" | Coins: "+coins
+
+saveScore()
+
+}
+
+function saveScore(){
+
+fetch(db+"/players/"+player+".json",{
+method:"PUT",
+body:JSON.stringify({
+name:player,
+score:score,
+coins:coins,
+total:score+coins
+})
+})
+
+}
+
+function spinWheel(){
+
+let reward=[10,20,50]
+
+let win=reward[Math.floor(Math.random()*3)]
+
+coins+=win
+
+document.getElementById("wheel").style.display="block"
+
+document.getElementById("wheel").innerText=
+"You won "+win+" coins!"
+
+saveScore()
+
+}
+
+function watchAd(){
+
+alert("Ad watched! +20 coins")
+
+coins+=20
+
+saveScore()
+
+}
+
+function loadLeaderboard(){
+
+fetch(db+"/players.json")
+.then(res=>res.json())
+.then(data=>{
+
+let arr=Object.values(data||{})
+
+arr.sort((a,b)=>b.total-a.total)
+
+let top=arr.slice(0,3)
+
+let html=""
+
+top.forEach(p=>{
+html+=p.name+" | Score:"+p.score+" | Coins:"+p.coins+"<br>"
+})
+
+document.getElementById("leaderboard").innerHTML=html
+
+})
+
+}
+
+</script></body>
+</html>
